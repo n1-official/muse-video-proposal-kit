@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#062780">
 <title>編集＋αの提案実践キット｜MUSE×動画編集</title>
 <meta name="description" content="MUSE×動画編集 案件獲得サポートの参加特典。店舗へのWeb制作を題材に、提案先探し・素材確認・見本づくり・最初の連絡まで練習できる6つの実践ツールです。">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=8">
-<script defer src="kit.js?v=8"></script>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=9">
+<script defer src="kit.js?v=9"></script>
 </head>
 <body>
 <header><div class="wrap"><b>MUSE</b><span>×動画編集　案件獲得サポート</span><a href="#guide">使い方</a></div></header>
@@ -23,6 +23,7 @@
 <details id="guide"><summary>はじめに　このキットの使い方</summary>
 <p>①で地域と業種を決め、指示文をMUSEに貼り付けます。②で候補を比べて1軒選び、③で情報・写真・使用許可を確認。④でWebサイトの制作指示書を作り、⑤のガイドで見本づくりの手順を学び、⑥で提案文を準備します。</p>
 <p>このキットでは、店舗のWebサイト制作を題材に「相手を調べる→形にする→提案する」を練習します。画像の見せ方や伝える順番など、編集経験を活かせる部分から取り組んでみましょう。見本の制作・内容の確認・相手への提案は、ご自身で進めます。</p>
+<p>SNSが読み取れないときは、読める公式ページの情報で先へ進めます。投稿数や最新投稿日は不明のまま残し、必要ならご自身で確認した画面や資料をMUSEに渡してください。</p>
 <p>入力した情報はこの画面の中でだけ使います。再読み込みで消えるので、必要な内容はコピーやCSVで保存してください。AIへの送信やお店への連絡は自動では行いません。公開情報や使用を許可された素材だけを使いましょう。</p>
 </details>
 <aside class="context-note" aria-labelledby="context-title"><h2 id="context-title">編集スキルに、<br>提案できることを増やす。</h2><p>動画の編集に加えて、相手の発信や集客を手伝う提案へ。ここでは<strong>店舗へのWeb制作</strong>を例に、MUSEと進める準備の流れを体験できます。</p></aside>
@@ -41,7 +42,7 @@
 <p>編集＋αの提案先になりそうな店舗を、公開情報から調べます。地域と業種を変えると10本の指示文に反映。初めてなら、まずは1本目をMUSEに貼ってみてください。</p>
 <div class="fields"><label>地域・駅名<input id="area" placeholder="例　自分の最寄り駅周辺"></label><label>業種<input id="type" value="飲食店"></label></div>
 <label>最初に探す件数<input type="number" min="1" max="50" value="10" id="target"></label>
-<p class="note">元の特典で紹介している2026年12月18日の店舗調査をもとにした指示文です。2本目以降は必要なものだけ使えます。候補を比較するときは、同じチャットを続けるか、調べたリストを添付してください。</p>
+<p class="note">元の特典で紹介している2026年12月18日の店舗調査をもとにした指示文です。2本目以降は必要なものだけ使えます。SNSの投稿数・最新投稿日・写真の内訳は、取得できない場合があります。候補を比較するときは、同じチャットを続けるか、調べたリストを添付してください。</p>
 <div id="prompts"></div>
 </section>
 <section id="compare" class="panel" hidden>
@@ -71,6 +72,7 @@
 <label>最初に伝えたい魅力<input id="feature" placeholder="例　お店で仕込む看板メニュー"></label>
 <label>確認済みの情報・素材（特典03と共通）<textarea id="facts2" rows="3" placeholder="写真のファイル名や用途も記入できます"></textarea></label>
 <label>掲載しない情報・素材<textarea id="exclude" placeholder="例　価格に2種類の表記あり。投稿者が撮ったメニュー表の写真は確認用のみ。"></textarea></label>
+<p class="note">MUSE内の見本が開けない場合は「HTMLファイルでもください」と伝え、返ってきたHTML版を開いて確認してください。</p>
 <div class="output"><h3>制作AIに渡す指示書</h3><pre id="instruction"></pre><button data-copy="instruction">指示書をコピー</button></div>
 <details class="output"><summary>調査済みの資料から8章の引き継ぎ書を作る</summary>
 <p>調査済みのチャットで使うか、手元の確認資料を添付してください。</p>
@@ -95,7 +97,7 @@
 <pre id="practice-prompt">学習用として、架空の和食店の1ページサイトを試作してください。
 店名は「和食店A（架空）」、魅力は季節の定食、目的はメニューと予約方法をひと目で分かるようにすることです。
 画面は、看板メニュー、コース、店内、営業時間、アクセス、予約の順に配置してください。営業時間・価格・住所は仮情報と明示し、外部の予約フォームや電話番号にリンクしないでください。写真はこの練習で使う許諾済み素材か架空画像のみを使い、用意できない箇所には仮の画像枠を残してください。
-スマホ画面で重要な情報が読みやすいか、ボタンを押しやすいかも確認してください。最後に、掲載前に確認すべき価格・営業情報・画像の確認事項を一覧で示してください。</pre>
+完成した見本は、HTMLファイルまたは保存して開けるHTMLコードでも渡してください。スマホ画面で重要な情報が読みやすいか、ボタンを押しやすいかを確認し、実際に試した表示幅と未確認の幅を分けてください。最後に、掲載前に確認すべき価格・営業情報・画像の確認事項を一覧で示してください。</pre>
 <button data-copy="practice-prompt">練習用プロンプトをコピー</button></details>
 <h3>お客さんの疑問に答える3つの工夫</h3>
 <ol class="lesson"><li><b>何がおいしいお店？</b>看板料理の写真を大きく見せてから、短い言葉で特徴を伝えます。写真を変えても料理名が読みやすいか確認します。</li>
@@ -107,9 +109,10 @@
 <small>特典 06　／　初回提案</small><h2>DM・訪問トーク集</h2>
 <p>最初のDM・訪問時のひと言・見本を送る返信・見積もりの4場面を用意しました。動画編集やWeb制作など、自分が対応できる提案内容と、実際に確認した相手の発信を入れて使えます。</p>
 <div class="fields"><label>店名<input id="shop3" placeholder="提案先の店名を入力"></label><label>あなたの名前<input id="sender" placeholder="例　山田"></label></div>
-<label>印象に残ったもの<input id="noticed" placeholder="例　看板メニューの調理動画"></label>
+<label>実際に確認した内容<input id="noticed" placeholder="例　公式サイトに掲載された商品紹介"></label>
 <label>提案したいもの<input id="offer" placeholder="例　商品紹介の短い動画／コースと予約方法をまとめたページ"></label>
 <label>見積もりの条件・金額<input id="quote" placeholder="例　制作するもの・本数やページ数・修正回数・税込金額"></label>
+<p class="note">確認した発信元と、自分が対応できる提案を入力してください。未確認の内容は見本でも確認中とし、料金が未定なら、その旨を見積もり欄に記入できます。</p>
 <div id="letters"></div><p class="note">営業連絡を受け付けているか事前に確認し、相手の了承を得てから見本を共有しましょう。金額・修正範囲・維持費は作業に入る前にすり合わせてください。</p>
 </section>
 <a class="next" href="#compare" id="next"></a>
