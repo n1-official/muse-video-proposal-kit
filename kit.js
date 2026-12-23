@@ -3,11 +3,11 @@ const $=id=>document.getElementById(id);
 const val=(id,otherwise)=>$(id).value.trim()||otherwise;
 const num=n=>String(n).padStart(2,'0');
 const navigation=[...document.querySelectorAll('nav a')];
-let timer;
+let timer,requestedDetail;
 function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',2600)}
 function showPanel(){
  const hash=location.hash;
- if(hash==='#guide'){$('guide').open=true;$('guide').scrollIntoView();return}
+ if(hash==='#guide'){$('guide').scrollIntoView();return}
  const i=Math.max(0,navigation.findIndex(a=>a.hash===hash));
  navigation.forEach((a,k)=>{
    if(k===i)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current');
@@ -16,14 +16,23 @@ function showPanel(){
  const next=navigation[(i+1)%6];
  $('next').href=next.hash;
  $('next').textContent=i===5?'最初に戻る　提案先を探す':'次へ　'+next.innerText.replace(/^\d+\s*/, '');
- if(hash)document.querySelector('.workspace').scrollIntoView({block:'start'});
+ if(hash)(requestedDetail||document.querySelector('.workspace')).scrollIntoView({block:'start'});
+ requestedDetail=null;
 }
 window.addEventListener('hashchange',showPanel);
 document.addEventListener('click',async e=>{
  const a=e.target.closest('a');
+ if(a?.dataset.open){requestedDetail=$(a.dataset.open);requestedDetail.open=true}
  if(a?.hash&&a.hash===location.hash)showPanel();
  const b=e.target.closest('[data-copy]');if(!b)return;
  const target=$(b.dataset.copy);
+ const missing=copyRequirements(b.dataset.copy);
+ if(missing.length){
+   const feedback=$('feedback-'+b.dataset.copy);
+   if(feedback)feedback.textContent='コピーする前に：'+missing.join('、');
+   toast('入力・確認が必要です。文面の上の案内を確認してください');
+   return;
+ }
  try{await navigator.clipboard.writeText(target.textContent);toast('コピーしました')}
  catch{const range=document.createRange();range.selectNodeContents(target);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);toast('選択した文章をコピーしてください')}
 });
@@ -43,7 +52,7 @@ $('prompts').innerHTML=prompts.map(([title],i)=>'<details '+(i?'':'open')+'><sum
 function updatePrompts(){
  const place=val('area','【地域・駅名】'),type=val('type','【業種】');
  prompts.forEach(([,task],i)=>{
-  $('prompt'+i).textContent='対象は「'+place+'」の「'+type+'」です。'+(i>1?'この会話の候補リストを使い、リストがなければ私に提示を求めてください。':'')+'\n\n' +task.replace('【件数】',String(Math.min(50,Math.max(1,Math.floor(Number($('target').value)||10)))))+'\n\n公開されている店舗情報だけを使い、出典URLと確認日を添えてください。直接読めた本文・検索結果の抜粋・推測を区別し、読み取れない内容は不明としてください。アクセス制限が出たURLや媒体への再試行、ログイン、制限回避はせず、その媒体の確認を止めてください。ほかの公開公式ページで確認できる範囲を調べ、SNS由来の未確認項目は資料待ちとして残します。営業情報の不一致や古い条件は確定せず、店舗への確認事項にします。個人の連絡先は集めず、フォロー・予約・DM送信はしないでください。';
+  $('prompt'+i).textContent='対象は「'+place+'」の「'+type+'」です。'+(i>1?'この会話の候補リストを使い、リストがなければ私に提示を求めてください。':'')+'\n\n' +task.replace('【件数】',String(Math.min(50,Math.max(1,Math.floor(Number($('target').value)||3)))))+'\n\n公開されている店舗情報だけを使い、出典URLと確認日を添えてください。直接読めた本文・検索結果の抜粋・推測を区別し、読み取れない内容は不明としてください。アクセス制限が出たURLや媒体への再試行、ログイン、制限回避はせず、その媒体の確認を止めてください。ほかの公開公式ページで確認できる範囲を調べ、SNS由来の未確認項目は資料待ちとして残します。営業情報の不一致や古い条件は確定せず、店舗への確認事項にします。個人の連絡先は集めず、フォロー・予約・DM送信はしないでください。';
  });
 }
 const questions=[
@@ -63,7 +72,32 @@ $('checks').innerHTML=questions.map(([title])=>'<label class="check"><input type
  const group=id.startsWith('shop')?['shop','shop2','shop3']:['facts','facts2'];
  group.forEach(other=>{if(id!==other)$(other).value=$(id).value});
 });
-$('letters').innerHTML=['最初のDM','店頭でのひと言','見本を見たいと返信が来たら','料金を聞かれたら'].map((title,i)=>'<div class="output"><h3>'+title+'</h3><pre id="letter'+i+'"></pre><button data-copy="letter'+i+'">文面をコピー</button></div>').join('');
+$('letters').innerHTML=['最初のDM','店頭でのひと言','見本を見たいと返信が来たら','料金を聞かれたら'].map((title,i)=>'<div class="output"><h3>'+title+'</h3><p class="copy-feedback" id="feedback-letter'+i+'" role="status"></p><pre id="letter'+i+'"></pre><button data-copy="letter'+i+'" aria-describedby="feedback-letter'+i+'">文面をコピー</button></div>').join('');
+function validSampleLink(){
+ try{
+  const url=new URL($('sample-link').value.trim()),host=url.hostname.toLowerCase();
+  return url.protocol==='https:'&&host.includes('.')&&!url.username&&!url.password&&!host.startsWith('[')&&!host.endsWith('.local')&&!host.endsWith('.localhost')&&!host.endsWith('.internal')&&!(host==='muse.ai'&&url.pathname.startsWith('/thread/'))&&!/^\d+(?:\.\d+){3}$/.test(host)&&!/[\s【】<>]/.test($('sample-link').value);
+ }catch{return false}
+}
+function copyRequirements(id){
+ const missing=[];
+ if(/^prompt\d+$/.test(id)){
+  if(!val('area',''))missing.push('①の地域・駅名を入力');
+  if(!val('type',''))missing.push('①の業種を入力');
+ }
+ if(['research','questions','instruction','handoff'].includes(id)&&!val('shop',''))missing.push('店名を入力');
+ if(/^letter[0-3]$/.test(id)){
+  const fields=id==='letter2'?['shop3','offer']:id==='letter3'?['shop3','offer','quote']:['shop3','sender','noticed','offer'];
+  const labels={shop3:'店名',sender:'あなたの名前',noticed:'実際に確認した内容',offer:'提案したいもの',quote:'見積もりの条件・金額（未定なら未定）'};
+  fields.forEach(key=>{if(!val(key,''))missing.push(labels[key]+'を入力')});
+  if(id==='letter2'){
+   if($('delivery').value==='link'&&!validSampleLink())missing.push('相手が閲覧できるHTTPSの見本URLを入力');
+   if(!$('sample-ready').checked)missing.push($('delivery').value==='link'?'共有範囲・閲覧確認にチェック':'画像の準備・添付確認にチェック');
+  }
+  if(/【[^】\n]*】/.test($(id).textContent))missing.push('文面内の【差し替え箇所】を修正');
+ }
+ return missing;
+}
 function refresh(){
  updatePrompts();
  const shop=val('shop','【店名】'),source=val('source','未入力'),purpose=$('purpose').value;
@@ -74,12 +108,17 @@ function refresh(){
  $('count').textContent=(10-pending.length)+' / 10';
  $('progress').value=10-pending.length;
  $('questions').textContent=shop+'　ご担当者さま\n'+(pending.length?'サイトの見本を作るため、以下を確認させてください。\n'+pending.map(q=>'・'+q[1]).join('\n'):'全項目を確認しました。公開前に内容の最終確認をお願いします。');
- $('instruction').textContent=['「'+shop+'」への提案用に、スマホで見やすい1ページのWebサイトを試作してください。公開はせず、試作であることを明示してください。','目的　'+purpose+'\n最初に伝える魅力　'+val('feature','確認済み情報から選ぶ。足りなければ質問してください。')+'\nデザイン　'+$('tone').value,'使用できる事実・素材\n'+val('facts','未入力。店名と素材を確認するまで仮の見出しだけにしてください。')+'\n確認元　'+source,'掲載しない情報　'+val('exclude','未確定の内容すべて'),'確認待ち　'+(pending.map(q=>q[0]).join('、')||'なし')+'。不足や矛盾がある項目は掲載せず、別途質問リストにしてください。価格・実績・口コミは創作せず、写真は使用許可のあるものだけ。','ページ構成\n① 主役の写真と短い見出し\n② 商品やサービスの特徴・料金\n③ 店内の雰囲気と利用方法\n④ 営業時間・アクセス\n⑤ 「'+purpose+'」につながるボタン。リンク未確認なら操作できない見本にする。','見本はHTMLファイル、または保存して開けるHTMLコードでも渡してください。画面幅320px・390px・PCで文字の折り返しと写真の切れ方を確かめ、実際に確認した幅と未確認の幅を区別してください。変更できる箇所と未確認事項を最後にまとめてください。'].join('\n\n');
+ $('instruction').textContent=['「'+shop+'」への提案用に、スマホで見やすい1ページのWebサイトを試作してください。公開はせず、試作であることを明示してください。','目的　'+purpose+'\n最初に伝える魅力　'+val('feature','確認済み情報から選ぶ。足りなければ質問してください。')+'\nデザイン　'+$('tone').value,'使用できる事実・素材\n'+val('facts','未入力。店名と素材を確認するまで仮の見出しだけにしてください。')+'\n確認元　'+source,'掲載しない情報　'+val('exclude','未確定の内容すべて'),'確認待ち　'+(pending.map(q=>q[0]).join('、')||'なし')+'。不足や矛盾がある項目は掲載せず、別途質問リストにしてください。価格・実績・口コミは創作せず、写真は使用許可のあるものだけ。','ページ構成\n① 主役の写真と短い見出し\n② 商品やサービスの特徴・料金\n③ 店内の雰囲気と利用方法\n④ 営業時間・アクセス\n⑤ 「'+purpose+'」につながるボタン。リンク未確認なら操作できない見本にする。','見本は、外部ファイルが不要なHTMLコード全文を、このチャットの返答のコードブロック1つで渡してください。CSSはHTML内に含め、JavaScriptは使わないでください。自分自身のHTMLをコピーする機能は見本に入れず、本文の内容だけにしてください。画面幅320px・390px・PCで文字の折り返しと写真の切れ方を確かめ、実際に確認した幅と未確認の幅を区別してください。変更できる箇所と未確認事項を最後にまとめてください。'].join('\n\n');
  const me=val('sender','【名前】'),seen=val('noticed','【実際に確認した発信・案内】'),offer=val('offer','【提案内容】');
  $('letter0').textContent=shop+' ご担当者さま\nはじめまして。'+me+'と申します。'+seen+'を拝見し、初めてのお客さまに向けて、'+offer+'を考えました。よろしければ、見本をこちらにお送りしてもよいでしょうか？';
  $('letter1').textContent='こんにちは、'+me+'と申します。今、お時間よろしいでしょうか？ '+seen+'を拝見して、'+offer+'をご提案したく伺いました。ご担当の方に見本をお見せしてもよろしいですか？';
- $('letter2').textContent='ご返信ありがとうございます。「'+offer+'」の確認用データです。\n【確認用のリンク】\nまだ試作ですので、お店の雰囲気や伝えたいことと違う点があれば、ぜひお聞かせください。';
+ $('letter2').textContent='ご返信ありがとうございます。「'+offer+'」の確認用の見本'+($('delivery').value==='image'?'画像を添付します。':'です。\n'+val('sample-link','【相手が閲覧できる見本のURL】'))+'\nまだ試作ですので、お店の雰囲気や伝えたいことと違う点があれば、ぜひお聞かせください。';
  $('letter3').textContent='ご相談ありがとうございます。「'+offer+'」のお見積もりについて、ご案内します。\n'+val('quote','【未定の場合は未定と記入。確定している制作範囲・修正回数・税込金額】')+'\n保守・運用や追加作業の要否も含め、ご希望の内容と納品・公開時期を教えていただけますか？';
+ ['letter0','letter1','letter2','letter3'].forEach(id=>{
+  const missing=copyRequirements(id);
+  $('feedback-'+id).textContent=missing.length?'コピー前に：'+missing.join('、'):'必要な入力が揃いました。内容を読み、送信前に事実を確認してください。';
+  document.querySelector('[data-copy="'+id+'"]').setAttribute('aria-disabled',String(missing.length>0));
+ });
 }
 function addLead(){
  const div=document.createElement('div');div.className='lead';
@@ -91,7 +130,8 @@ function addLead(){
   if(!name.value.trim()){name.focus();toast('店名を入れてください');return}
   if((val('shop','')&&val('shop','')!==name.value.trim()||!val('shop',''))&&($('facts').value||$('source').value||$('offer').value||$('feature').value||$('noticed').value||$('quote').value||$('checks').querySelector(':checked'))&&!confirm('お店を切り替えると入力した素材・チェック・提案内容がリセットされます。続けますか？'))return;
   if(val('shop','')!==name.value.trim()){
-    ['facts','facts2','exclude','feature','noticed','quote'].forEach(id=>$(id).value='');
+    ['facts','facts2','exclude','feature','noticed','quote','sample-link'].forEach(id=>$(id).value='');
+    $('sample-ready').checked=false;
     $('checks').querySelectorAll('input').forEach(box=>box.checked=false);
     $('source').value=url.value;$('offer').value=offer.value;
   }
@@ -108,3 +148,47 @@ $('save').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='提案先リスト.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 addLead();addLead();document.addEventListener('input',refresh);refresh();showPanel();
+
+$('delivery').addEventListener('change',()=>{
+ const link=$('delivery').value==='link';
+ $('sample-link-label').hidden=!link;$('image-help').hidden=link;
+ $('sample-ready').checked=false;
+ $('sample-ready').parentElement.lastChild.textContent=link?' 共有範囲を確認し、受取人が見られる状態でURLを開けることを確認しました':' 送る画像を用意し、文面と一緒に添付することを確認しました';
+ $('delivery-note').textContent=link?'共有リンクは自分で用意します。MUSEの会話URL、端末内のファイルの場所、HTMLコードは見本の共有URLとして使わないでください。':'画像がまだない場合は⑤へ戻って用意してください。';
+ refresh();
+});
+$('sample-link').addEventListener('input',()=>{$('sample-ready').checked=false;refresh()});
+
+let previewMode='mobile';
+function setPreviewWidth(){
+ if($('preview-area').hidden)return;
+ const width=Math.floor(Math.min(previewMode==='mobile'?390:1200,$('preview-frame').parentElement.clientWidth));
+ $('preview-frame').style.width=width+'px';
+ $('preview-size').textContent='この表示欄の実際の幅：'+width+'px。'+(previewMode==='mobile'?'最大390pxのスマホ幅です。':'画面の広さに合わせた幅です。')+' 表示と文字を確認し、下へスクロールして全体を見てください。';
+}
+function renderPreview(code){
+ const html=code.trim().replace(/^```(?:html)?\s*\n/i,'').replace(/\n```\s*$/,'');
+ if(html.length>2000000||!/<(?:!doctype|html|head|body|main|section|div|h[1-6]|style)\b/i.test(html)){
+  $('preview-status').textContent='HTMLを読み取れませんでした。説明文ではなく、2MB以下のHTMLコード全文を貼り付けてください。';return;
+ }
+ // Template contents remain inert while resource URLs and active elements are removed.
+ const template=document.createElement('template');template.innerHTML=html;
+ if(html.includes('html-preview-pending')&&template.content.querySelector('#root[style*="hidden"]')){
+  $('preview-status').textContent='このコードはそのまま表示できません。上の「コピー用HTMLをMUSEに頼む指示」を送信し、チャットの返答からHTMLコードをコピーし直してください。';return;
+ }
+ template.content.querySelectorAll('script,iframe,object,embed,link,meta,base').forEach(el=>el.remove());
+ template.content.querySelectorAll('*').forEach(el=>{
+  for(const attr of [...el.attributes]){
+   const name=attr.name.toLowerCase();
+   if(name.startsWith('on')||['href','xlink:href','action','formaction','srcset','poster','background'].includes(name)||name==='src'&&!(el.tagName==='IMG'&&/^data:image\/(?:png|jpeg|webp|gif);/i.test(attr.value)))el.removeAttribute(attr.name);
+  }
+ });
+ $('preview-frame').srcdoc='<!doctype html><html lang="ja"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; font-src data:; form-action \'none\'; base-uri \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+template.innerHTML+'</body></html>';
+ $('preview-area').hidden=false;setPreviewWidth();
+ $('preview-status').textContent='見本を表示しました。外部画像・スクリプト・送信・リンク移動は停止しています。';
+}
+$('render-preview').addEventListener('click',()=>renderPreview($('preview-code').value));
+$('preview-mobile').onclick=()=>{previewMode='mobile';setPreviewWidth()};
+$('preview-wide').onclick=()=>{previewMode='wide';setPreviewWidth()};
+window.addEventListener('resize',setPreviewWidth);
+new ResizeObserver(setPreviewWidth).observe($('preview-frame').parentElement);
